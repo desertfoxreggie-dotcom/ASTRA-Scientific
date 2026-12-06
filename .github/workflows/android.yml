@@ -25,12 +25,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
+      - name: Install Command Line Tools
+        run: |
+          mkdir -p $HOME/Android/Sdk
+          wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O commandlinetools.zip
+          unzip -q commandlinetools.zip -d $HOME/Android/Sdk/cmdline-tools
+          mv $HOME/Android/Sdk/cmdline-tools/cmdline-tools $HOME/Android/Sdk/cmdline-tools/latest
+          rm commandlinetools.zip
+
+      - name: Accept Licenses and Install Packages
+        env:
+          ANDROID_HOME: /home/runner/Android/Sdk
+        run: |
+          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build ASTRA Scientific
+        env:
+          ANDROID_HOME: /home/runner/Android/Sdk
         run: ./gradlew assembleDebug
 
       - name: Upload APK
