@@ -14,11 +14,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,8 +31,23 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify Android SDK
+        run: |
+          echo "Android SDK:"
+          ls -la "$ANDROID_HOME"
+          echo "Available platforms:"
+          ls "$ANDROID_HOME/platforms" || true
+          echo "Build tools:"
+          ls "$ANDROID_HOME/build-tools" || true
+
+      - name: Locate Android Project
+        run: |
+          find . -maxdepth 4 -type f \( \
+            -name "settings.gradle" -o \
+            -name "settings.gradle.kts" -o \
+            -name "build.gradle" -o \
+            -name "build.gradle.kts" \
+          \) -print
 
       - name: Build APK
         run: gradle assembleDebug --stacktrace
