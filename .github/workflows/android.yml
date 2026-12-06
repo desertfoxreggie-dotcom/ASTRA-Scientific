@@ -27,11 +27,11 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
 
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept SDK Licenses and Install Packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build ASTRA Scientific
         run: ./gradlew assembleDebug
@@ -41,4 +41,3 @@ jobs:
         with:
           name: ASTRA-Scientific-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-
