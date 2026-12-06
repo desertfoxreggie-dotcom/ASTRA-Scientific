@@ -12,46 +12,51 @@ permissions:
 
 jobs:
   build:
-    name: Build ASTRA Scientific APK
+    name: Build ASTRA Scientific
     runs-on: ubuntu-latest
-
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Inspect Project Structure
+        run: |
+          echo "=== ROOT DIRECTORY ==="
+          ls -la
+          echo "=== GRADLE FILES ==="
+          find . -maxdepth 5 -type f \( \
+            -name "gradlew" -o \
+            -name "settings.gradle" -o \
+            -name "settings.gradle.kts" -o \
+            -name "build.gradle" -o \
+            -name "build.gradle.kts" \
+          \) -print
+
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      - name: Configure Android SDK
+      - name: Locate Gradle Wrapper
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          WRAPPER=$(find . -maxdepth 5 -type f -name gradlew | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: Gradle Wrapper not found!"
+            exit 1
+          fi
+          chmod +x "$WRAPPER"
+          echo "GRADLEW_PATH=$WRAPPER" >> "$GITHUB_ENV"
 
-      - name: Verify Android SDK
+      - name: Build APK
         run: |
-          echo "SDK: $ANDROID_HOME"
-          ls "$ANDROID_HOME"
-          java -version
-
-      - name: Make Gradle Executable
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+          cd "$(dirname "$GRADLEW_PATH")"
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ASTRA-Scientific-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
           retention-days: 14
